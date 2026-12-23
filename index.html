@@ -85,9 +85,9 @@
    }else if(action==='settings'){
     const current=localStorage.getItem('amirGraphics')||'medium';
     title.textContent='تنظیمات';
-    body.innerHTML='<div class="panelRow"><label for="graphics">کیفیت گرافیک</label><select id="graphics"><option value="low">پایین</option><option value="medium">متوسط</option><option value="high">بالا</option></select></div><div class="panelRow"><label for="volume">میزان صدا</label><input id="volume" type="range" min="0" max="100" value="'+(localStorage.getItem('amirVolume')||'70')+'"></div><p>تنظیمات ذخیره می‌شوند. صدای بازی هنوز در نسخه فعلی اضافه نشده است.</p>';
+    body.innerHTML='<div class="panelRow"><label for="graphics">کیفیت گرافیک</label><select id="graphics"><option value="low">پایین</option><option value="medium">متوسط</option><option value="high">بالا</option></select></div><div class="panelRow"><label for="volume">میزان صدا</label><input id="volume" type="range" min="0" max="100" value="'+(localStorage.getItem('amirVolume')||'70')+'"></div><p><b>کنترل‌ها</b><br>کامپیوتر: حرکت با W A S D و چرخش دوربین با ماوس.<br>موبایل: جوی‌استیک سمت چپ برای حرکت و لمس و کشیدن سمت راست برای چرخش دوربین.</p><p>میزان صدا ذخیره می‌شود، اما سیستم صوتی هنوز به بازی اضافه نشده است.</p>');
     document.getElementById('graphics').value=current;
-    document.getElementById('graphics').onchange=e=>localStorage.setItem('amirGraphics',e.target.value);
+    document.getElementById('graphics').onchange=e=>{localStorage.setItem('amirGraphics',e.target.value);window.dispatchEvent(new CustomEvent('amir-graphics-change',{detail:{quality:e.target.value}}));};
     document.getElementById('volume').oninput=e=>localStorage.setItem('amirVolume',e.target.value);
    }else if(action==='character'){
     title.textContent='انتخاب شخصیت';
@@ -111,7 +111,7 @@ titlePlay.addEventListener('click',()=>{ if(window.__amirEmpireStart) window.__a
 
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x9b9a91);scene.fog=new THREE.Fog(0x9b9a91,28,95);
 const camera=new THREE.PerspectiveCamera(60,innerWidth/innerHeight,.1,180);
-const renderer=new THREE.WebGLRenderer({antialias:true});renderer.domElement.id="gameCanvas";if(document.documentElement.dataset.gameStarted==='1')renderer.domElement.style.visibility='visible';renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.8));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;document.body.appendChild(renderer.domElement);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.domElement.id="gameCanvas";if(document.documentElement.dataset.gameStarted==='1')renderer.domElement.style.visibility='visible';renderer.setSize(innerWidth,innerHeight);const initialQuality=localStorage.getItem('amirGraphics')||'medium';renderer.setPixelRatio(initialQuality==='low'?1:initialQuality==='high'?Math.min(devicePixelRatio,2):Math.min(devicePixelRatio,1.5));renderer.shadowMap.enabled=initialQuality!=='low';renderer.shadowMap.type=THREE.PCFSoftShadowMap;window.addEventListener('amir-graphics-change',e=>{const q=e.detail?.quality||'medium';renderer.setPixelRatio(q==='low'?1:q==='high'?Math.min(devicePixelRatio,2):Math.min(devicePixelRatio,1.5));renderer.shadowMap.enabled=q!=='low';renderer.setSize(innerWidth,innerHeight);});document.body.appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xe5e0d1,0x51402c,2));
 const sun=new THREE.DirectionalLight(0xffe4b0,2.4);sun.position.set(-18,30,12);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);scene.add(sun);
 const mat=(c,r=.85,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
