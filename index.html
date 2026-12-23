@@ -211,6 +211,7 @@ part(king,new THREE.SphereGeometry(.055,10,8),gem,0,1.03,.51);
 // Load the new low-poly royal character asset. Keep the existing character as fallback.
 let player=king;
 let importedKing=null;
+let characterMixer=null,walkAction=null;
 window.addEventListener('amir-start-game',e=>{const mode=e.detail?.mode||'new';const data=e.detail?.save;if(mode==='continue'&&data&&Number.isFinite(data.x)&&Number.isFinite(data.z)){player.position.set(data.x,0,data.z);if(Number.isFinite(data.yaw))yaw=data.yaw;}else{player.position.set(0,0,12);yaw=0;}});
 function saveProgress(){try{localStorage.setItem('amirEmpireSave_v1',JSON.stringify({x:player.position.x,z:player.position.z,yaw:yaw,updated:Date.now()}));}catch(e){}}
 setInterval(()=>{if(document.documentElement.dataset.gameStarted==='1')saveProgress();},10000);
@@ -228,8 +229,12 @@ async function loadAmirCharacter(){
   const loader=new GLTFLoader();
   loader.parse(glbBuffer,'',gltf=>{
    importedKing=gltf.scene;
+   if(gltf.animations && gltf.animations.length){
+    characterMixer=new THREE.AnimationMixer(importedKing);
+    walkAction=characterMixer.clipAction(gltf.animations[0]);
+    walkAction.setLoop(THREE.LoopRepeat);
+   }
    importedKing.scale.setScalar(1.0);
-   importedKing.rotation.x=-Math.PI/2;
    importedKing.position.copy(king.position);
    importedKing.traverse(obj=>{
     if(obj.isMesh){obj.castShadow=true;obj.receiveShadow=true;}
@@ -250,7 +255,7 @@ let keys={};addEventListener('keydown',e=>keys[e.key.toLowerCase()]=true);addEve
 let joy={x:0,y:0},joyEl=document.querySelector('#joy'),nub=document.querySelector('#nub'),active=false;
 function setJoy(e){let r=joyEl.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),len=Math.hypot(dx,dy),max=39;if(len>max){dx*=max/len;dy*=max/len}joy.x=dx/max;joy.y=dy/max;nub.style.transform=`translate(${dx}px,${dy}px)`}
 joyEl.addEventListener('pointerdown',e=>{active=true;joyEl.setPointerCapture(e.pointerId);setJoy(e)});joyEl.addEventListener('pointermove',e=>{if(active)setJoy(e)});function endJoy(){active=false;joy.x=joy.y=0;nub.style.transform=''}joyEl.addEventListener('pointerup',endJoy);joyEl.addEventListener('pointercancel',endJoy);
-let yaw=0,look=document.querySelector('#look'),lastX=0;look.addEventListener('pointerdown',e=>{lastX=e.clientX;look.setPointerCapture(e.pointerId)});look.addEventListener('pointermove',e=>{if(e.buttons){yaw-=(e.clientX-lastX)*.006;lastX=e.clientX}});
+let yaw=0,look=document.querySelector('#look'),lastX=0,looking=false;look.addEventListener('pointerdown',e=>{looking=true;lastX=e.clientX;look.setPointerCapture(e.pointerId)});look.addEventListener('pointermove',e=>{if(looking){yaw-=(e.clientX-lastX)*.006;lastX=e.clientX}});look.addEventListener('pointerup',()=>looking=false);look.addEventListener('pointercancel',()=>looking=false);
 let target=new THREE.Vector3();camera.position.set(0,5,19);
 const clock=new THREE.Clock();
 function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.04);
@@ -258,8 +263,9 @@ let f=(keys.w||keys.arrowup?1:0)-(keys.s||keys.arrowdown?1:0)-joy.y;
 let side=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+joy.x;
 let v=new THREE.Vector3(side,0,-f);if(v.length()>1)v.normalize();v.applyAxisAngle(new THREE.Vector3(0,1,0),yaw);
 player.position.addScaledVector(v,dt*4);player.position.x=THREE.MathUtils.clamp(player.position.x,-8,8);player.position.z=THREE.MathUtils.clamp(player.position.z,-33,27);
-if(v.lengthSq()>.01)player.rotation.y=Math.atan2(v.x,v.z)+Math.PI;
-if(importedKing){const walkBob=v.lengthSq()>.01?Math.sin(performance.now()*.012)*.035:0;importedKing.position.y=walkBob;}
+if(v.lengthSq()>.01)player.rotation.y=Math.atan2(v.x,v.z);
+if(characterMixer){if(walkAction){if(v.lengthSq()>.01&&!walkAction.isRunning())walkAction.reset().play();else if(v.lengthSq()<=.01&&walkAction.isRunning())walkAction.fadeOut(.12);}characterMixer.update(dt);}
+if(importedKing){const walkBob=v.lengthSq()>.01?Math.sin(performance.now()*.012)*.025:0;importedKing.position.y=walkBob;}
 target.copy(player.position);target.y+=2.1;let offset=new THREE.Vector3(Math.sin(yaw)*7,4.2,Math.cos(yaw)*7);camera.position.lerp(target.clone().add(offset),1-Math.pow(.001,dt));camera.lookAt(target);
 renderer.render(scene,camera)}
 animate();addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
