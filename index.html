@@ -51,23 +51,73 @@ for(let x of [-7,7]){box(2,12,2,x,6,-37,stone);cyl(1.5,1.5,1,x,12,-37,gold,8)}
 // central palace silhouette
 box(26,13,9,0,6.5,31,stone);box(30,1,11,0,13.3,31,darkStone);
 for(let x of [-10,-5,0,5,10]){box(2,5,2,x,15.5,31,stone);let roof=new THREE.Mesh(new THREE.ConeGeometry(1.8,3,4),red);roof.position.set(x,19,31);scene.add(roof)}
-// Royal character: layered robe, torso, cape, crown
+// King Taha — redesigned with layered royal clothing and a detailed stylized human silhouette
 const king=new THREE.Group();scene.add(king);king.position.set(0,0,12);
 function part(g,geo,m,x,y,z){let o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;g.add(o);return o}
-part(king,new THREE.CylinderGeometry(.48,.72,1.65,12),red,0,1.05,0);
-part(king,new THREE.BoxGeometry(.95,.9,.42),cloth,0,2.15,0);
-part(king,new THREE.SphereGeometry(.38,16,12),skin,0,2.95,0);
-part(king,new THREE.SphereGeometry(.4,12,8),black,0,3.22,-.03).scale.set(1,.55,1);
-for(let s of [-1,1]){part(king,new THREE.SphereGeometry(.28,10,8),gold,s*.53,2.42,0).scale.set(1,.65,1);part(king,new THREE.CylinderGeometry(.12,.15,.85,8),red,s*.27,.35,0);part(king,new THREE.CylinderGeometry(.13,.16,.18,8),black,s*.27,-.15,0)}
-// cape as draped layered panels
-let cape=part(king,new THREE.BoxGeometry(1.45,2.25,.12),cloth,0,1.45,-.43);cape.rotation.x=-.12;
-for(let x of [-.23,0,.23]){let trim=part(king,new THREE.BoxGeometry(.045,2.15,.025),gold,x,1.45,-.51);trim.rotation.x=-.12}
-part(king,new THREE.CylinderGeometry(.25,.25,.12,8),gold,0,3.36,0);
-for(let i=0;i<5;i++){let p=part(king,new THREE.ConeGeometry(.075,.35,5),gold,-.2+i*.1,3.56,0);p.rotation.z=(i-2)*.12}
-part(king,new THREE.BoxGeometry(.42,.06,.04),gold,0,3.38,.22);
-for(let x of [-.12,.12])part(king,new THREE.SphereGeometry(.045,8,6),black,x,2.98,.34);
-// royal belt
-part(king,new THREE.BoxGeometry(.95,.13,.48),gold,0,1.05,0);part(king,new THREE.BoxGeometry(.18,.22,.06),wood,0,1.05,.26);
+const robe=mat(0x651725,.72), robeLight=mat(0x8e2630,.68), trimGold=mat(0xd3ad5c,.32,.68), leather=mat(0x211b1a), hair=mat(0x171516,.9), face=mat(0xc99370,.82), eye=mat(0x241914,.45), gem=mat(0x2d8190,.25,.35);
+// Long royal coat and tailored waist
+let coat=part(king,new THREE.CylinderGeometry(.43,.58,1.58,20,1),robe,0,1.08,0);coat.scale.z=.78;
+part(king,new THREE.SphereGeometry(.43,20,14),robe,0,1.78,0).scale.set(1,.48,.78);
+part(king,new THREE.BoxGeometry(.13,1.22,.035),trimGold,0,1.12,.455);
+// legs and tall boots
+for(let side of [-1,1]){
+ let leg=part(king,new THREE.CylinderGeometry(.17,.19,.72,12),black,side*.22,.38,0);leg.rotation.z=side*-.035;
+ let boot=part(king,new THREE.CylinderGeometry(.19,.22,.48,12),leather,side*.22,.22,.045);boot.scale.z=1.35;
+ part(king,new THREE.BoxGeometry(.34,.09,.48),leather,side*.22,.055,.14);
+ part(king,new THREE.BoxGeometry(.07,.55,.045),trimGold,side*.22,.78,.39);
+}
+// shoulders, sleeves, hands and ornate pauldrons
+for(let side of [-1,1]){
+ let sleeve=part(king,new THREE.CylinderGeometry(.16,.19,.76,14),robeLight,side*.52,1.92,0);sleeve.rotation.z=side*-.22;
+ part(king,new THREE.SphereGeometry(.14,14,10),face,side*.64,1.52,.04);
+ let pauldron=part(king,new THREE.SphereGeometry(.27,16,12),trimGold,side*.48,2.25,0);pauldron.scale.set(1,.55,1.08);
+ let inset=part(king,new THREE.SphereGeometry(.19,14,10),robe,side*.48,2.29,.055);inset.scale.set(1,.42,1.02);
+ for(let j=0;j<3;j++){let stud=part(king,new THREE.SphereGeometry(.035,8,6),gem,side*(.35+j*.13),2.28,.22);stud.scale.set(.8,1,1)}
+}
+// neck and head
+part(king,new THREE.CylinderGeometry(.13,.15,.25,14),face,0,2.52,0);
+part(king,new THREE.SphereGeometry(.34,24,18),face,0,2.91,.015).scale.set(.91,1.12,.88);
+// ears, nose, brows, eyes and moustache/beard accents
+for(let side of [-1,1]){
+ part(king,new THREE.SphereGeometry(.075,10,8),face,side*.31,2.91,0);
+ part(king,new THREE.SphereGeometry(.026,10,8),eye,side*.115,2.96,.294);
+ let brow=part(king,new THREE.BoxGeometry(.12,.035,.035),hair,side*.115,3.035,.29);brow.rotation.z=side*-.08;
+}
+part(king,new THREE.ConeGeometry(.055,.13,8),face,0,2.88,.32);
+part(king,new THREE.SphereGeometry(.11,12,8),hair,0,2.73,.255).scale.set(1,.38,.55);
+// short dark hair cap and side locks
+let hairCap=part(king,new THREE.SphereGeometry(.355,20,12,0,Math.PI*2,0,Math.PI*.56),hair,0,3.08,-.005);hairCap.scale.set(1.02,.72,.95);
+for(let side of [-1,1])part(king,new THREE.SphereGeometry(.095,12,10),hair,side*.29,2.98,-.015).scale.set(.72,1.4,.8);
+// Crown: broad gold circlet, five raised points and blue jewels
+part(king,new THREE.CylinderGeometry(.34,.35,.105,24),trimGold,0,3.25,0);
+for(let i=0;i<5;i++){
+ let x=(i-2)*.135;
+ let spike=part(king,new THREE.ConeGeometry(.075,.32,5),trimGold,x,3.45,.015);spike.rotation.z=-x*.55;
+ part(king,new THREE.SphereGeometry(.045,10,8),gem,x,3.37,.285);
+}
+part(king,new THREE.BoxGeometry(.34,.055,.035),trimGold,0,3.29,.32);
+part(king,new THREE.SphereGeometry(.07,12,10),gem,0,3.3,.35);
+// Long back cape with a broad, slightly flared silhouette and gold edging
+const capeGeo=new THREE.BufferGeometry();
+const capeVerts=new Float32Array([
+ -.27,2.28,-.34, .27,2.28,-.34, -.72,.12,-.48,
+ .27,2.28,-.34, .72,.12,-.48, -.72,.12,-.48,
+ -.27,2.28,-.34, -.72,.12,-.48, -.12,.08,-.5,
+ .27,2.28,-.34, .12,.08,-.5, .72,.12,-.48
+]);
+capeGeo.setAttribute('position',new THREE.BufferAttribute(capeVerts,3));capeGeo.computeVertexNormals();
+const capeMesh=new THREE.Mesh(capeGeo,new THREE.MeshStandardMaterial({color:0x9b2634,roughness:.82,side:THREE.DoubleSide}));capeMesh.castShadow=true;king.add(capeMesh);
+for(let side of [-1,1]){let edge=part(king,new THREE.BoxGeometry(.045,2.12,.035),trimGold,side*.48,1.2,-.49);edge.rotation.z=side*-.19}
+part(king,new THREE.BoxGeometry(1.05,.13,.09),trimGold,0,2.27,-.28);
+// Royal embroidered chest panel and medallion
+part(king,new THREE.BoxGeometry(.38,.72,.045),robeLight,0,1.85,.405);
+for(let y of [1.58,1.78,1.98,2.18])part(king,new THREE.SphereGeometry(.035,8,6),trimGold,0,y,.44);
+part(king,new THREE.SphereGeometry(.105,12,10),trimGold,0,2.12,.48);
+part(king,new THREE.SphereGeometry(.055,10,8),gem,0,2.12,.56);
+// Wide belt with ornate central clasp
+part(king,new THREE.BoxGeometry(.95,.15,.12),leather,0,1.03,.39);
+part(king,new THREE.BoxGeometry(.2,.22,.06),trimGold,0,1.03,.47);
+part(king,new THREE.SphereGeometry(.055,10,8),gem,0,1.03,.51);
 // NPCs
 function npc(x,z){let g=new THREE.Group();g.position.set(x,0,z);scene.add(g);let tun=part(g,new THREE.CylinderGeometry(.34,.45,1.35,8),mat([0x52624b,0x4c5265,0x8b6842][Math.floor(Math.random()*3)]),0,.85,0);part(g,new THREE.SphereGeometry(.25,10,8),skin,0,1.72,0);for(let s of [-1,1])part(g,new THREE.CylinderGeometry(.1,.12,.7,7),wood,s*.22,.25,0);return g}
 const people=[];for(let i=0;i<16;i++){let side=i%2?1:-1;people.push(npc(side*(3.5+Math.random()*2),-25+Math.random()*43))}
