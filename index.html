@@ -4,17 +4,17 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>TAHA: The King's World</title>
 <style>
-*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#17130f;font-family:Tahoma,Arial;color:#fff}canvas{display:block}
-#hud{position:fixed;inset:0;pointer-events:none}.brand{position:absolute;top:14px;left:14px;background:#17130fcc;border:1px solid #c6a45a;padding:10px 14px;border-radius:8px;color:#f4d58a;font-size:13px;letter-spacing:1px}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#17130f;font-family:Tahoma,Arial;color:#fff}canvas{display:block;position:fixed;inset:0;z-index:0;visibility:hidden}
+#hud{position:fixed;inset:0;pointer-events:none;z-index:2;visibility:hidden}.brand{position:absolute;top:14px;left:14px;background:#17130fcc;border:1px solid #c6a45a;padding:10px 14px;border-radius:8px;color:#f4d58a;font-size:13px;letter-spacing:1px}
 #hint{position:absolute;bottom:18px;left:50%;transform:translateX(-50%);background:#17130fcc;border:1px solid #a88a4c;padding:9px 14px;border-radius:20px;font-size:12px;white-space:nowrap}
 #joy{position:absolute;left:22px;bottom:28px;width:112px;height:112px;border:2px solid #ffffff66;border-radius:50%;background:#ffffff18;pointer-events:auto;touch-action:none}
 #nub{position:absolute;left:34px;top:34px;width:40px;height:40px;border-radius:50%;background:#d9bd7a99;border:1px solid #f4dda3}
 #look{position:absolute;right:0;bottom:0;width:48%;height:55%;pointer-events:auto;touch-action:none}
 
-#titleScreen{position:fixed;inset:0;z-index:20;background:#08070b;display:flex;align-items:center;justify-content:center}
+#titleScreen{position:fixed;inset:0;z-index:99999;background:#08070b;display:flex!important;align-items:center;justify-content:center;visibility:visible!important;opacity:1}
 #titleArt{position:relative;width:min(100vw,177.78vh);aspect-ratio:16/9;max-height:100vh}
 #titleArt img{display:block;width:100%;height:100%;object-fit:contain}
-#titlePlay{position:absolute;left:7%;top:41%;width:22%;height:13%;border:0;background:transparent;cursor:pointer}
+#titlePlay{position:absolute;left:50%;bottom:7%;transform:translateX(-50%);min-width:190px;padding:15px 34px;border:2px solid #e4c477;border-radius:10px;background:linear-gradient(180deg,#8d2731,#4e101b);box-shadow:0 5px 24px #000b;color:#ffe8ae;font:bold 20px Tahoma,Arial;cursor:pointer;pointer-events:auto}
 #titlePlay:focus-visible{outline:3px solid #f4d58a;border-radius:12px}
 </style>
 </head>
@@ -23,7 +23,7 @@
 <div id="titleScreen">
  <div id="titleArt">
   <img src="assets/taha-title.jpg" alt="King Taha — The King's World title artwork">
-  <button id="titlePlay" aria-label="Play game"></button>
+  <button id="titlePlay" type="button" aria-label="شروع بازی">شروع بازی</button>
  </div>
 </div>
 
@@ -31,13 +31,18 @@
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 
-document.querySelector('#titlePlay').addEventListener('click',()=>{
- document.querySelector('#titleScreen').style.display='none';
+const titleScreen=document.querySelector('#titleScreen');
+const titlePlay=document.querySelector('#titlePlay');
+titlePlay.addEventListener('click',()=>{
+ titleScreen.style.display='none';
+ document.querySelector('#hud').style.visibility='visible';
+ const gameCanvas=document.querySelector('#gameCanvas');
+ if(gameCanvas) gameCanvas.style.visibility='visible';
 });
 
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x9b9a91);scene.fog=new THREE.Fog(0x9b9a91,28,95);
 const camera=new THREE.PerspectiveCamera(60,innerWidth/innerHeight,.1,180);
-const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.8));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;document.body.appendChild(renderer.domElement);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.domElement.id="gameCanvas";renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.8));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;document.body.appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xe5e0d1,0x51402c,2));
 const sun=new THREE.DirectionalLight(0xffe4b0,2.4);sun.position.set(-18,30,12);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);scene.add(sun);
 const mat=(c,r=.85,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
