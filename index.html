@@ -11,7 +11,7 @@
 #nub{position:absolute;left:34px;top:34px;width:40px;height:40px;border-radius:50%;background:#d9bd7a99;border:1px solid #f4dda3}
 #look{position:absolute;right:0;bottom:0;width:48%;height:55%;pointer-events:auto;touch-action:none}
 
-#titleScreen{position:fixed;inset:0;z-index:99999;background:#08070b;display:flex!important;align-items:center;justify-content:center;visibility:visible!important;opacity:1}
+#titleScreen{position:fixed;inset:0;z-index:99999;background:#08070b;display:flex;align-items:center;justify-content:center;visibility:visible;opacity:1}
 #titleArt{position:relative;width:min(100vw,177.78vh);aspect-ratio:16/9;max-height:100vh}
 #titleArt img{display:block;width:100%;height:100%;object-fit:contain}
 #titlePlay{position:absolute;left:50%;bottom:7%;transform:translateX(-50%);min-width:190px;padding:15px 34px;border:2px solid #e4c477;border-radius:10px;background:linear-gradient(180deg,#8d2731,#4e101b);box-shadow:0 5px 24px #000b;color:#ffe8ae;font:bold 20px Tahoma,Arial;cursor:pointer;pointer-events:auto}
@@ -28,23 +28,33 @@
 </div>
 
 <div id="hud"><div class="brand">AMIR EMPIRE</div><div id="hint">حرکت: WASD یا جوی‌استیک · چرخش دوربین: لمس سمت راست</div><div id="joy"><div id="nub"></div></div><div id="look"></div></div>
+<script>
+(function(){
+ const start=function(){
+  const screen=document.getElementById('titleScreen');
+  if(screen){screen.style.setProperty('display','none','important');screen.style.visibility='hidden';screen.style.pointerEvents='none';}
+  document.documentElement.dataset.gameStarted='1';
+  const hud=document.getElementById('hud');if(hud)hud.style.visibility='visible';
+  const canvas=document.getElementById('gameCanvas');if(canvas)canvas.style.visibility='visible';
+ };
+ document.addEventListener('DOMContentLoaded',function(){
+  const button=document.getElementById('titlePlay');
+  if(button)button.addEventListener('click',start);
+ });
+ window.__amirEmpireStart=start;
+})();
+</script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
-import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js';
 
 const titleScreen=document.querySelector('#titleScreen');
 const titlePlay=document.querySelector('#titlePlay');
-titlePlay.addEventListener('click',()=>{
- titleScreen.style.display='none';
- document.querySelector('#hud').style.visibility='visible';
- const gameCanvas=document.querySelector('#gameCanvas');
- if(gameCanvas) gameCanvas.style.visibility='visible';
-});
+titlePlay.addEventListener('click',()=>{ if(window.__amirEmpireStart) window.__amirEmpireStart(); });
 
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x9b9a91);scene.fog=new THREE.Fog(0x9b9a91,28,95);
 const camera=new THREE.PerspectiveCamera(60,innerWidth/innerHeight,.1,180);
-const renderer=new THREE.WebGLRenderer({antialias:true});renderer.domElement.id="gameCanvas";renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.8));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;document.body.appendChild(renderer.domElement);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.domElement.id="gameCanvas";if(document.documentElement.dataset.gameStarted==='1')renderer.domElement.style.visibility='visible';renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.8));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;document.body.appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xe5e0d1,0x51402c,2));
 const sun=new THREE.DirectionalLight(0xffe4b0,2.4);sun.position.set(-18,30,12);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);scene.add(sun);
 const mat=(c,r=.85,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
@@ -156,6 +166,7 @@ async function loadAmirCharacter(){
   if(!('DecompressionStream' in window)) throw new Error('This browser does not support gzip decompression.');
   const stream=new Blob([binary]).stream().pipeThrough(new DecompressionStream('gzip'));
   const glbBuffer=await new Response(stream).arrayBuffer();
+  const {GLTFLoader}=await import('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js');
   const loader=new GLTFLoader();
   loader.parse(glbBuffer,'',gltf=>{
    importedKing=gltf.scene;
