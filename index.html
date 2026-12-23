@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="fa">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>TAHA: The King's World</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#17130f;font-family:Tahoma,Arial;color:#fff}canvas{display:block}
+#hud{position:fixed;inset:0;pointer-events:none}.brand{position:absolute;top:14px;left:14px;background:#17130fcc;border:1px solid #c6a45a;padding:10px 14px;border-radius:8px;color:#f4d58a;font-size:13px;letter-spacing:1px}
+#hint{position:absolute;bottom:18px;left:50%;transform:translateX(-50%);background:#17130fcc;border:1px solid #a88a4c;padding:9px 14px;border-radius:20px;font-size:12px;white-space:nowrap}
+#joy{position:absolute;left:22px;bottom:28px;width:112px;height:112px;border:2px solid #ffffff66;border-radius:50%;background:#ffffff18;pointer-events:auto;touch-action:none}
+#nub{position:absolute;left:34px;top:34px;width:40px;height:40px;border-radius:50%;background:#d9bd7a99;border:1px solid #f4dda3}
+#look{position:absolute;right:0;bottom:0;width:48%;height:55%;pointer-events:auto;touch-action:none}
+</style>
+</head>
+<body>
+<div id="hud"><div class="brand">TAHA · THE KING'S WORLD</div><div id="hint">حرکت: WASD یا جوی‌استیک · چرخش دوربین: لمس سمت راست</div><div id="joy"><div id="nub"></div></div><div id="look"></div></div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x9b9a91);scene.fog=new THREE.Fog(0x9b9a91,28,95);
+const camera=new THREE.PerspectiveCamera( sixty=60,innerWidth/innerHeight,.1,180);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.8));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;document.body.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xe5e0d1,0x51402c,2));
+const sun=new THREE.DirectionalLight(0xffe4b0,2.4);sun.position.set(-18,30,12);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);scene.add(sun);
+const mat=(c,r=.85,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
+const stone=mat(0x988b78),darkStone=mat(0x65594b),wood=mat(0x593a25),wood2=mat(0x79502e),gold=mat(0xc69b43,.35,.72),red=mat(0x671d27),cloth=mat(0x8e2630),skin=mat(0xc18d68),black=mat(0x201b1a),sand=mat(0xb9a17c);
+function box(w,h,d,x,y,z,m,cast=true){let o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=cast;o.receiveShadow=true;scene.add(o);return o}
+function cyl(rt,rb,h,x,y,z,m,n=12){let o=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,n),m);o.position.set(x,y,z);o.castShadow=true;scene.add(o);return o}
+function ground(w,d,x,z,c){box(w,.5,d,x,-.28,z,mat(c),false)}
+ground(100,110,0,0,0x85745e);
+for(let i=-5;i<=5;i++)for(let j=-5;j<=5;j++){if(Math.random()>.35)box(1.7,.035,1.7,i*3.2+(Math.random()-.5),-.015,j*3.2+(Math.random()-.5),mat(0x9c8c75),false)}
+// Market street buildings
+for(let side of [-1,1])for(let i=0;i<7;i++){
+ let z=-25+i*8.2,x=side*(10+Math.random()*1.5),w=5+Math.random()*2,h=6+Math.random()*3;
+ box(w,h,7,x,h/2,z,stone);box(w+.35,.35,7.3,x,h+.15,z,darkStone);
+ // roof ridge
+ let roof=new THREE.Mesh(new THREE.ConeGeometry(w*.78,2.2,4),wood2);roof.rotation.y=Math.PI/4;roof.position.set(x,h+1.25,z);roof.castShadow=true;scene.add(roof);
+ box(1.4,2.5,.18,x,h*.38,z+(side===-1?3.58:-3.58),wood);
+ box(1.8,.18,.3,x,h*.72,z+(side===-1?3.7:-3.7),gold);
+ for(let k=-1;k<=1;k++)box(.12,1.4,.22,x+k*.45,h*.4,z+(side===-1?3.72:-3.72),darkStone);
+}
+// stalls
+for(let side of [-1,1])for(let i=0;i<4;i++){let x=side*6.2,z=-19+i*11;
+ box(3.4,.25,2.2,x,2.1,z,wood2);for(let dx of [-1.4,1.4])for(let dz of [-.8,.8])cyl(.09,.1,2.2,x+dx,1,z+dz,wood,8);
+ let canopy=box(3.8,.18,2.7,x,3.35,z,cloth);canopy.rotation.z=.04;
+ for(let k=0;k<5;k++)box(.7,.12,.15,x-1.4+k*.7,3.22,z+1.15,mat(k%2?0xb99a64:0x9b3030));
+ for(let k=0;k<4;k++)cyl(.22,.25,.35,x-1+k*.65,2.4,z,mat([0x9c4a31,0xc39a42,0x75814a,0x9b6b43][k]),12);
+}
+// distant gate
+box(18,9,2,0,4.5,-37,darkStone);box(9,7,.8,0,3.5,-35.8,wood);box(22,1,3,0,9.3,-37,stone);
+for(let x of [-7,7]){box(2,12,2,x,6,-37,stone);cyl(1.5,1.5,1,x,12,-37,gold,8)}
+// central palace silhouette
+box(26,13,9,0,6.5,31,stone);box(30,1,11,0,13.3,31,darkStone);
+for(let x of [-10,-5,0,5,10]){box(2,5,2,x,15.5,31,stone);let roof=new THREE.Mesh(new THREE.ConeGeometry(1.8,3,4),red);roof.position.set(x,19,31);scene.add(roof)}
+// Royal character: layered robe, torso, cape, crown
+const king=new THREE.Group();scene.add(king);king.position.set(0,0,12);
+function part(g,geo,m,x,y,z){let o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;g.add(o);return o}
+part(king,new THREE.CylinderGeometry(.48,.72,1.65,12),red,0,1.05,0);
+part(king,new THREE.BoxGeometry(.95,.9,.42),cloth,0,2.15,0);
+part(king,new THREE.SphereGeometry(.38,16,12),skin,0,2.95,0);
+part(king,new THREE.SphereGeometry(.4,12,8),black,0,3.22,-.03).scale.set(1,.55,1);
+for(let s of [-1,1]){part(king,new THREE.SphereGeometry(.28,10,8),gold,s*.53,2.42,0).scale.set(1,.65,1);part(king,new THREE.CylinderGeometry(.12,.15,.85,8),red,s*.27,.35,0);part(king,new THREE.CylinderGeometry(.13,.16,.18,8),black,s*.27,-.15,0)}
+// cape as draped layered panels
+let cape=part(king,new THREE.BoxGeometry(1.45,2.25,.12),cloth,0,1.45,-.43);cape.rotation.x=-.12;
+for(let x of [-.23,0,.23]){let trim=part(king,new THREE.BoxGeometry(.045,2.15,.025),gold,x,1.45,-.51);trim.rotation.x=-.12}
+part(king,new THREE.CylinderGeometry(.25,.25,.12,8),gold,0,3.36,0);
+for(let i=0;i<5;i++){let p=part(king,new THREE.ConeGeometry(.075,.35,5),gold,-.2+i*.1,3.56,0);p.rotation.z=(i-2)*.12}
+part(king,new THREE.BoxGeometry(.42,.06,.04),gold,0,3.38,.22);
+for(let x of [-.12,.12])part(king,new THREE.SphereGeometry(.045,8,6),black,x,2.98,.34);
+// royal belt
+part(king,new THREE.BoxGeometry(.95,.13,.48),gold,0,1.05,0);part(king,new THREE.BoxGeometry(.18,.22,.06),wood,0,1.05,.26);
+// NPCs
+function npc(x,z){let g=new THREE.Group();g.position.set(x,0,z);scene.add(g);let tun=part(g,new THREE.CylinderGeometry(.34,.45,1.35,8),mat([0x52624b,0x4c5265,0x8b6842][Math.floor(Math.random()*3)]),0,.85,0);part(g,new THREE.SphereGeometry(.25,10,8),skin,0,1.72,0);for(let s of [-1,1])part(g,new THREE.CylinderGeometry(.1,.12,.7,7),wood,s*.22,.25,0);return g}
+const people=[];for(let i=0;i<16;i++){let side=i%2?1:-1;people.push(npc(side*(3.5+Math.random()*2),-25+Math.random()*43))}
+let keys={};addEventListener('keydown',e=>keys[e.key.toLowerCase()]=true);addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+let joy={x:0,y:0},joyEl=document.querySelector('#joy'),nub=document.querySelector('#nub'),active=false;
+function setJoy(e){let r=joyEl.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),len=Math.hypot(dx,dy),max=39;if(len>max){dx*=max/len;dy*=max/len}joy.x=dx/max;joy.y=dy/max;nub.style.transform=`translate(${dx}px,${dy}px)`}
+joyEl.addEventListener('pointerdown',e=>{active=true;joyEl.setPointerCapture(e.pointerId);setJoy(e)});joyEl.addEventListener('pointermove',e=>{if(active)setJoy(e)});function endJoy(){active=false;joy.x=joy.y=0;nub.style.transform=''}joyEl.addEventListener('pointerup',endJoy);joyEl.addEventListener('pointercancel',endJoy);
+let yaw=0,look=document.querySelector('#look'),lastX=0;look.addEventListener('pointerdown',e=>{lastX=e.clientX;look.setPointerCapture(e.pointerId)});look.addEventListener('pointermove',e=>{if(e.buttons){yaw-=(e.clientX-lastX)*.006;lastX=e.clientX}});
+let target=new THREE.Vector3();camera.position.set(0,5,19);
+const clock=new THREE.Clock();
+function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.04);
+let f=(keys.w||keys.arrowup?1:0)-(keys.s||keys.arrowdown?1:0)-joy.y;
+let side=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+joy.x;
+let v=new THREE.Vector3(side,0,-f);if(v.length()>1)v.normalize();v.applyAxisAngle(new THREE.Vector3(0,1,0),yaw);
+king.position.addScaledVector(v,dt*4);king.position.x=THREE.MathUtils.clamp(king.position.x,-8,8);king.position.z=THREE.MathUtils.clamp(king.position.z,-33,27);
+if(v.lengthSq()>.01)king.rotation.y=Math.atan2(v.x,v.z)+Math.PI;
+target.copy(king.position);target.y+=2.1;let offset=new THREE.Vector3(Math.sin(yaw)*7,4.2,Math.cos(yaw)*7);camera.position.lerp(target.clone().add(offset),1-Math.pow(.001,dt));camera.lookAt(target);
+renderer.render(scene,camera)}
+animate();addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+</script></body></html>
