@@ -16,6 +16,22 @@
 #titleArt img{display:block;width:100%;height:100%;object-fit:contain}
 #titlePlay{position:absolute;left:50%;bottom:7%;transform:translateX(-50%);min-width:190px;padding:15px 34px;border:2px solid #e4c477;border-radius:10px;background:linear-gradient(180deg,#8d2731,#4e101b);box-shadow:0 5px 24px #000b;color:#ffe8ae;font:bold 20px Tahoma,Arial;cursor:pointer;pointer-events:auto}
 #titlePlay:focus-visible{outline:3px solid #f4d58a;border-radius:12px}
+
+#titleArt{width:100vw;height:100vh;max-height:none;aspect-ratio:auto;overflow:hidden}
+#titleArt>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:brightness(.58)}
+#mainMenu,#menuPanel{position:absolute;top:50%;right:7%;transform:translateY(-50%);width:min(360px,86vw);padding:22px;background:linear-gradient(145deg,#17100deF,#08070bf2);border:1px solid #c6a45a;border-radius:14px;box-shadow:0 12px 45px #000b;text-align:center}
+.menuLogo{font:bold 25px Georgia,serif;color:#f3d48d;letter-spacing:3px;margin:0 0 17px;text-shadow:0 2px 8px #000}
+.menuBtn{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;margin:8px 0;padding:12px 15px;border:1px solid #987640;border-radius:7px;background:linear-gradient(180deg,#403020,#21170f);color:#f8e6bf;font:bold 16px Tahoma,Arial;cursor:pointer;text-align:right}
+.menuBtn small{font:10px Georgia,serif;color:#d0b77e;letter-spacing:1px}
+.menuBtn.primary{background:linear-gradient(180deg,#8d2731,#4e101b);border:2px solid #e4c477;color:#ffe8ae}
+.menuBtn:disabled{opacity:.42;cursor:not-allowed}
+#menuPanel[hidden]{display:none}
+#menuPanel h2{color:#f3d48d;font-size:21px;margin:0 0 18px}
+#panelBody{color:#f4e8d0;text-align:right;font-size:14px;line-height:2;margin-bottom:15px}
+#panelBody select,#panelBody input{max-width:100%;accent-color:#c6a45a}
+.panelRow{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:10px 0}
+.panelRow select{background:#21170f;color:#fff;border:1px solid #987640;padding:7px;border-radius:5px}
+@media(max-width:650px){#mainMenu,#menuPanel{right:50%;top:auto;bottom:3%;transform:translateX(50%);padding:13px;width:min(330px,90vw)}.menuLogo{font-size:20px;margin-bottom:8px}.menuBtn{padding:9px 12px;margin:5px 0;font-size:14px}#titleArt>img{object-position:center}}
 </style>
 </head>
 <body>
@@ -23,25 +39,66 @@
 <div id="titleScreen">
  <div id="titleArt">
   <img src="assets/taha-title.jpg" alt="Amir Empire title artwork">
-  <button id="titlePlay" type="button" aria-label="شروع بازی">شروع بازی</button>
+  <div id="mainMenu">
+   <div class="menuLogo">AMIR EMPIRE</div>
+   <button id="titlePlay" class="menuBtn primary" type="button">شروع بازی <small>NEW GAME</small></button>
+   <button class="menuBtn" data-action="continue" type="button">ادامه بازی <small>CONTINUE</small></button>
+   <button class="menuBtn" data-action="load" type="button">بارگذاری بازی <small>LOAD GAME</small></button>
+   <button class="menuBtn" data-action="settings" type="button">تنظیمات <small>SETTINGS</small></button>
+   <button class="menuBtn" data-action="character" type="button">انتخاب شخصیت <small>CHARACTER</small></button>
+   <button class="menuBtn" data-action="exit" type="button">خروج <small>EXIT</small></button>
+  </div>
+  <div id="menuPanel" hidden>
+   <h2 id="panelTitle"></h2><div id="panelBody"></div>
+   <button id="panelBack" class="menuBtn" type="button">بازگشت</button>
+  </div>
  </div>
 </div>
 
 <div id="hud"><div class="brand">AMIR EMPIRE</div><div id="hint">حرکت: WASD یا جوی‌استیک · چرخش دوربین: لمس سمت راست</div><div id="joy"><div id="nub"></div></div><div id="look"></div></div>
 <script>
 (function(){
- const start=function(){
-  const screen=document.getElementById('titleScreen');
-  if(screen){screen.style.setProperty('display','none','important');screen.style.visibility='hidden';screen.style.pointerEvents='none';}
-  document.documentElement.dataset.gameStarted='1';
-  const hud=document.getElementById('hud');if(hud)hud.style.visibility='visible';
-  const canvas=document.getElementById('gameCanvas');if(canvas)canvas.style.visibility='visible';
+ const KEY='amirEmpireSave_v1';
+ const screen=()=>document.getElementById('titleScreen');
+ const panel=document.getElementById('menuPanel');
+ const body=document.getElementById('panelBody');
+ const saved=()=>{try{return JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){return null}};
+ const start=(mode)=>{const sc=screen();if(sc){sc.style.setProperty('display','none','important');sc.style.visibility='hidden';sc.style.pointerEvents='none';}
+  document.documentElement.dataset.gameStarted='1';const hud=document.getElementById('hud');if(hud)hud.style.visibility='visible';const canvas=document.getElementById('gameCanvas');if(canvas)canvas.style.visibility='visible';
+  window.dispatchEvent(new CustomEvent('amir-start-game',{detail:{mode:mode||'new',save:saved()}}));
  };
- document.addEventListener('DOMContentLoaded',function(){
-  const button=document.getElementById('titlePlay');
-  if(button)button.addEventListener('click',start);
- });
  window.__amirEmpireStart=start;
+ document.addEventListener('DOMContentLoaded',()=>{
+  const continueBtn=document.querySelector('[data-action="continue"]');
+  if(continueBtn)continueBtn.disabled=!saved();
+  document.getElementById('titlePlay').addEventListener('click',()=>start('new'));
+  document.querySelectorAll('[data-action]').forEach(btn=>btn.addEventListener('click',()=>{
+   const action=btn.dataset.action;
+   if(action==='continue'){if(saved())start('continue');return;}
+   panel.hidden=false;document.getElementById('mainMenu').style.display='none';
+   const title=document.getElementById('panelTitle');
+   if(action==='load'){
+    title.textContent='بارگذاری بازی';
+    const data=saved();
+    body.innerHTML=data?'<p>ذخیره خودکار موجود است.</p><button id="loadAuto" class="menuBtn">بارگذاری آخرین ذخیره</button><p>آخرین موقعیت ذخیره‌شده بارگذاری می‌شود.</p>':'<p>هنوز هیچ ذخیره‌ای وجود ندارد. ابتدا بازی را شروع کنید.</p>';
+    const b=document.getElementById('loadAuto');if(b)b.onclick=()=>start('continue');
+   }else if(action==='settings'){
+    const current=localStorage.getItem('amirGraphics')||'medium';
+    title.textContent='تنظیمات';
+    body.innerHTML='<div class="panelRow"><label for="graphics">کیفیت گرافیک</label><select id="graphics"><option value="low">پایین</option><option value="medium">متوسط</option><option value="high">بالا</option></select></div><div class="panelRow"><label for="volume">میزان صدا</label><input id="volume" type="range" min="0" max="100" value="'+(localStorage.getItem('amirVolume')||'70')+'"></div><p>تنظیمات ذخیره می‌شوند. صدای بازی هنوز در نسخه فعلی اضافه نشده است.</p>';
+    document.getElementById('graphics').value=current;
+    document.getElementById('graphics').onchange=e=>localStorage.setItem('amirGraphics',e.target.value);
+    document.getElementById('volume').oninput=e=>localStorage.setItem('amirVolume',e.target.value);
+   }else if(action==='character'){
+    title.textContent='انتخاب شخصیت';
+    body.innerHTML='<p><b>امیر — پادشاه</b></p><p>لباس سلطنتی زرشکی، شنل قرمز و تاج طلایی.</p><p>در حال حاضر فقط شخصیت امیر در دسترس است؛ انتخاب شخصیت‌های دیگر هنوز به بازی اضافه نشده.</p>';
+   }else if(action==='exit'){
+    title.textContent='خروج از بازی';
+    body.innerHTML='<p>برای خروج، این زبانه مرورگر را ببندید.</p><p>پیشرفت بازی به‌صورت خودکار ذخیره می‌شود.</p>';
+   }
+  }));
+  document.getElementById('panelBack').addEventListener('click',()=>{panel.hidden=true;document.getElementById('mainMenu').style.display='block';});
+ });
 })();
 </script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
@@ -157,6 +214,10 @@ part(king,new THREE.SphereGeometry(.055,10,8),gem,0,1.03,.51);
 // Load the new low-poly royal character asset. Keep the existing character as fallback.
 let player=king;
 let importedKing=null;
+window.addEventListener('amir-start-game',e=>{const mode=e.detail?.mode||'new';const data=e.detail?.save;if(mode==='continue'&&data&&Number.isFinite(data.x)&&Number.isFinite(data.z)){player.position.set(data.x,0,data.z);if(Number.isFinite(data.yaw))yaw=data.yaw;}else{player.position.set(0,0,12);yaw=0;}});
+function saveProgress(){try{localStorage.setItem('amirEmpireSave_v1',JSON.stringify({x:player.position.x,z:player.position.z,yaw:yaw,updated:Date.now()}));}catch(e){}}
+setInterval(()=>{if(document.documentElement.dataset.gameStarted==='1')saveProgress();},10000);
+window.addEventListener('pagehide',saveProgress);
 async function loadAmirCharacter(){
  try{
   const response=await fetch('assets/amir_king.glb.gz.b64');
