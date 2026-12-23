@@ -30,6 +30,7 @@
 <div id="hud"><div class="brand">AMIR EMPIRE</div><div id="hint">حرکت: WASD یا جوی‌استیک · چرخش دوربین: لمس سمت راست</div><div id="joy"><div id="nub"></div></div><div id="look"></div></div>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js';
 
 const titleScreen=document.querySelector('#titleScreen');
 const titlePlay=document.querySelector('#titlePlay');
@@ -142,6 +143,36 @@ part(king,new THREE.SphereGeometry(.055,10,8),gem,0,2.12,.56);
 part(king,new THREE.BoxGeometry(.95,.15,.12),leather,0,1.03,.39);
 part(king,new THREE.BoxGeometry(.2,.22,.06),trimGold,0,1.03,.47);
 part(king,new THREE.SphereGeometry(.055,10,8),gem,0,1.03,.51);
+// Load the new low-poly royal character asset. Keep the existing character as fallback.
+let player=king;
+let importedKing=null;
+async function loadAmirCharacter(){
+ try{
+  const response=await fetch('assets/amir_king.glb.gz.b64');
+  if(!response.ok) throw new Error('Character asset request failed: '+response.status);
+  const encoded=(await response.text()).trim();
+  const binary=Uint8Array.from(atob(encoded),ch=>ch.charCodeAt(0));
+  if(!('DecompressionStream' in window)) throw new Error('This browser does not support gzip decompression.');
+  const stream=new Blob([binary]).stream().pipeThrough(new DecompressionStream('gzip'));
+  const glbBuffer=await new Response(stream).arrayBuffer();
+  const loader=new GLTFLoader();
+  loader.parse(glbBuffer,'',gltf=>{
+   importedKing=gltf.scene;
+   importedKing.scale.setScalar(1.0);
+   importedKing.rotation.x=-Math.PI/2;
+   importedKing.position.copy(king.position);
+   importedKing.traverse(obj=>{
+    if(obj.isMesh){obj.castShadow=true;obj.receiveShadow=true;}
+   });
+   scene.add(importedKing);
+   king.visible=false;
+   player=importedKing;
+   console.info('AMIR EMPIRE: 3D character loaded.');
+  },error=>console.error('AMIR character parse failed:',error));
+ }catch(error){console.warn('AMIR character asset unavailable; using built-in fallback.',error);}
+}
+loadAmirCharacter();
+
 // NPCs
 function npc(x,z){let g=new THREE.Group();g.position.set(x,0,z);scene.add(g);let tun=part(g,new THREE.CylinderGeometry(.34,.45,1.35,8),mat([0x52624b,0x4c5265,0x8b6842][Math.floor(Math.random()*3)]),0,.85,0);part(g,new THREE.SphereGeometry(.25,10,8),skin,0,1.72,0);for(let s of [-1,1])part(g,new THREE.CylinderGeometry(.1,.12,.7,7),wood,s*.22,.25,0);return g}
 const people=[];for(let i=0;i<16;i++){let side=i%2?1:-1;people.push(npc(side*(3.5+Math.random()*2),-25+Math.random()*43))}
@@ -156,9 +187,10 @@ function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta
 let f=(keys.w||keys.arrowup?1:0)-(keys.s||keys.arrowdown?1:0)-joy.y;
 let side=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+joy.x;
 let v=new THREE.Vector3(side,0,-f);if(v.length()>1)v.normalize();v.applyAxisAngle(new THREE.Vector3(0,1,0),yaw);
-king.position.addScaledVector(v,dt*4);king.position.x=THREE.MathUtils.clamp(king.position.x,-8,8);king.position.z=THREE.MathUtils.clamp(king.position.z,-33,27);
-if(v.lengthSq()>.01)king.rotation.y=Math.atan2(v.x,v.z)+Math.PI;
-target.copy(king.position);target.y+=2.1;let offset=new THREE.Vector3(Math.sin(yaw)*7,4.2,Math.cos(yaw)*7);camera.position.lerp(target.clone().add(offset),1-Math.pow(.001,dt));camera.lookAt(target);
+player.position.addScaledVector(v,dt*4);player.position.x=THREE.MathUtils.clamp(player.position.x,-8,8);player.position.z=THREE.MathUtils.clamp(player.position.z,-33,27);
+if(v.lengthSq()>.01)player.rotation.y=Math.atan2(v.x,v.z)+Math.PI;
+if(importedKing){const walkBob=v.lengthSq()>.01?Math.sin(performance.now()*.012)*.035:0;importedKing.position.y=walkBob;}
+target.copy(player.position);target.y+=2.1;let offset=new THREE.Vector3(Math.sin(yaw)*7,4.2,Math.cos(yaw)*7);camera.position.lerp(target.clone().add(offset),1-Math.pow(.001,dt));camera.lookAt(target);
 renderer.render(scene,camera)}
 animate();addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
 </script></body></html>
