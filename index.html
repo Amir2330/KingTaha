@@ -317,6 +317,7 @@ function npc(x,z){
  return g;
 }
 const people=[];for(let i=0;i<16;i++){let side=i%2?1:-1;people.push(npc(side*(3.5+Math.random()*2),-25+Math.random()*43))}
+window.__amirDebugState=()=>{const b=new THREE.Box3().setFromObject(player);const size=b.getSize(new THREE.Vector3());return {started:document.documentElement.dataset.gameStarted==='1',player:{x:player.position.x,y:player.position.y,z:player.position.z},bounds:{minY:b.min.y,height:size.y},importedCharacter:!!importedKing,npcCount:people.length,npcMeshCounts:people.map(p=>{let n=0;p.traverse(o=>{if(o.isMesh)n++;});return n;}),walkAnimation:!!walkAction};};
 let keys={};
 const movementKeys=new Set(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright']);
 addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(movementKeys.has(k)){keys[k]=true;e.preventDefault();}});
