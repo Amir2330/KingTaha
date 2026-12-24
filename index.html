@@ -241,24 +241,78 @@ async function loadAmirCharacter(){
   const loader=new GLTFLoader();
   loader.parse(glbBuffer,'',gltf=>{
    importedKing=gltf.scene;
-   const walkClip=(gltf.animations||[]).find(clip=>/walk|run|move/i.test(clip.name));
-   if(walkClip){characterMixer=new THREE.AnimationMixer(importedKing);walkAction=characterMixer.clipAction(walkClip);walkAction.setLoop(THREE.LoopRepeat);}
    importedKing.scale.setScalar(1.0);
    importedKing.position.copy(player.position);
+   // Detect and correct Z-up assets before exposing the model in gameplay.
+   importedKing.updateMatrixWorld(true);
+   let bounds=new THREE.Box3().setFromObject(importedKing);
+   let dimensions=bounds.getSize(new THREE.Vector3());
+   if(dimensions.z>dimensions.y*1.2){
+    importedKing.rotation.x=-Math.PI/2;
+    importedKing.updateMatrixWorld(true);
+    bounds=new THREE.Box3().setFromObject(importedKing);
+   }
+   // Recenter the imported origin and place the feet exactly on the ground.
+   const center=bounds.getCenter(new THREE.Vector3());
+   importedKing.position.x-=center.x;
+   importedKing.position.z-=center.z;
+   importedKing.position.y-=bounds.min.y;
+   importedKing.updateMatrixWorld(true);
+   const normalizedBounds=new THREE.Box3().setFromObject(importedKing);
+   const normalizedSize=normalizedBounds.getSize(new THREE.Vector3());
+   if(normalizedSize.y>0.1){
+    const targetHeight=2.95;
+    importedKing.scale.multiplyScalar(targetHeight/normalizedSize.y);
+    importedKing.position.y=0;
+   }
    importedKing.traverse(obj=>{
     if(obj.isMesh){obj.castShadow=true;obj.receiveShadow=true;}
    });
    scene.add(importedKing);
    king.visible=false;
    player=importedKing;
-   console.info('AMIR EMPIRE: 3D character loaded.');
+   const walkClip=(gltf.animations||[]).find(clip=>/walk|run|move/i.test(clip.name));
+   if(walkClip){characterMixer=new THREE.AnimationMixer(importedKing);walkAction=characterMixer.clipAction(walkClip);walkAction.setLoop(THREE.LoopRepeat);}
+   console.info('AMIR EMPIRE: 3D character loaded and normalized.');
   },error=>console.error('AMIR character parse failed:',error));
  }catch(error){console.warn('AMIR character asset unavailable; using built-in fallback.',error);}
 }
 loadAmirCharacter();
 
 // NPCs
-function npc(x,z){let g=new THREE.Group();g.position.set(x,0,z);scene.add(g);let tun=part(g,new THREE.CylinderGeometry(.34,.45,1.35,8),mat([0x52624b,0x4c5265,0x8b6842][Math.floor(Math.random()*3)]),0,.85,0);part(g,new THREE.SphereGeometry(.25,10,8),skin,0,1.72,0);for(let s of [-1,1])part(g,new THREE.CylinderGeometry(.1,.12,.7,7),wood,s*.22,.25,0);return g}
+function npc(x,z){
+ let g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=Math.random()*.7-.35;scene.add(g);
+ const palette=[0x52624b,0x4c5265,0x8b6842,0x743c32,0x435b62,0x665044];
+ const tunic=mat(palette[Math.floor(Math.random()*palette.length)]),npcSkin=mat(0xc18d68),npcHair=mat([0x211916,0x493326,0x171516][Math.floor(Math.random()*3)]),npcLeather=mat(0x30251e),npcTrim=mat(0xb18a4d,.55,.35);
+ // Shaped tunic, waist and front fastening
+ part(g,new THREE.CylinderGeometry(.29,.43,1.05,12),tunic,0,.92,0);
+ part(g,new THREE.SphereGeometry(.31,14,10),tunic,0,1.48,0).scale.set(1,.62,.82);
+ part(g,new THREE.BoxGeometry(.61,.11,.08),npcLeather,0,.72,.29);
+ part(g,new THREE.BoxGeometry(.12,.14,.035),npcTrim,0,.72,.34);
+ // Neck and head with visible face facing the street (+Z)
+ part(g,new THREE.CylinderGeometry(.09,.11,.2,10),npcSkin,0,1.76,0);
+ part(g,new THREE.SphereGeometry(.235,18,14),npcSkin,0,2.02,.025).scale.set(.9,1.12,.86);
+ part(g,new THREE.SphereGeometry(.245,16,10,0,Math.PI*2,0,Math.PI*.48),npcHair,0,2.18,-.015).scale.set(1,.7,.95);
+ for(let side of [-1,1]){
+  part(g,new THREE.SphereGeometry(.045,8,6),npcSkin,side*.22,2.02,.02);
+  part(g,new THREE.SphereGeometry(.018,8,6),black,side*.078,2.045,.22);
+  part(g,new THREE.BoxGeometry(.085,.022,.025),npcHair,side*.078,2.09,.215);
+  let arm=part(g,new THREE.CylinderGeometry(.085,.105,.62,10),tunic,side*.39,1.23,.015);
+  arm.rotation.z=side*-.22;
+  part(g,new THREE.SphereGeometry(.085,10,8),npcSkin,side*.48,.91,.08);
+  let leg=part(g,new THREE.CylinderGeometry(.105,.12,.62,10),npcLeather,side*.16,.31,0);
+  part(g,new THREE.BoxGeometry(.22,.13,.34),npcLeather,side*.16,.09,.11);
+ }
+ // Nose and simple collar make the face readable at gameplay distance
+ part(g,new THREE.ConeGeometry(.035,.09,7),npcSkin,0,2.0,.235);
+ part(g,new THREE.TorusGeometry(.14,.025,6,14),npcTrim,0,1.55,.015);
+ // Small varied headwear so townspeople do not look like identical mannequins
+ if(Math.random()>.48){
+  let cap=part(g,new THREE.CylinderGeometry(.19,.21,.11,12),npcLeather,0,2.23,0);
+  part(g,new THREE.SphereGeometry(.17,12,8),tunic,0,2.27,0).scale.set(1,.35,1);
+ }
+ return g;
+}
 const people=[];for(let i=0;i<16;i++){let side=i%2?1:-1;people.push(npc(side*(3.5+Math.random()*2),-25+Math.random()*43))}
 let keys={};
 const movementKeys=new Set(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright']);
