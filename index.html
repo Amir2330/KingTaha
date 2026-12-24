@@ -282,8 +282,11 @@ async function loadAmirCharacter(){
 }
 loadAmirCharacter();
 
-// NPCs
-function npc(x,z){
+// Rigged medieval NPCs
+const NPC_MODEL_URL='https://polymolly.dev/api/mcp/files/0e1c0bd224284a09/barkeep_0e1c0b.glb?s=eyJrIjoiYyIsImlkIjoiYmFya2VlcCIsImNsaXBzIjpbImlkbGUiLCJ3YWxrIiwicnVuIiwid2F2ZSJdLCJmIjoiZ2xiIn0&c=node';
+const people=[],npcMixers=[];
+let npcRiggedLoaded=false;
+function npcFallback(x,z){
  let g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=Math.random()*.7-.35;scene.add(g);
  const palette=[0x52624b,0x4c5265,0x8b6842,0x743c32,0x435b62,0x665044];
  const tunic=mat(palette[Math.floor(Math.random()*palette.length)]),npcSkin=mat(0xc18d68),npcHair=mat([0x211916,0x493326,0x171516][Math.floor(Math.random()*3)]),npcLeather=mat(0x30251e),npcTrim=mat(0xb18a4d,.55,.35);
@@ -316,8 +319,48 @@ function npc(x,z){
  }
  return g;
 }
-const people=[];for(let i=0;i<16;i++){let side=i%2?1:-1;people.push(npc(side*(3.5+Math.random()*2),-25+Math.random()*43))}
+
 window.__amirDebugState=()=>{const b=new THREE.Box3().setFromObject(player);const size=b.getSize(new THREE.Vector3());return {started:document.documentElement.dataset.gameStarted==='1',player:{x:player.position.x,y:player.position.y,z:player.position.z},bounds:{minY:b.min.y,height:size.y},importedCharacter:!!importedKing,npcCount:people.length,npcMeshCounts:people.map(p=>{let n=0;p.traverse(o=>{if(o.isMesh)n++;});return n;}),walkAnimation:!!walkAction};};
+async function loadRiggedNPCs(){
+ try{
+  const [{GLTFLoader},{clone}]=await Promise.all([
+   import('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js'),
+   import('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/utils/SkeletonUtils.js')
+  ]);
+  const loader=new GLTFLoader();
+  const gltf=await loader.loadAsync(NPC_MODEL_URL);
+  const idleClip=(gltf.animations||[]).find(c=>/idle/i.test(c.name))||(gltf.animations||[]).find(c=>/relaxed/i.test(c.name));
+  for(let i=0;i<16;i++){
+   const side=i%2?1:-1;
+   const model=clone(gltf.scene);
+   model.position.set(side*(3.5+Math.random()*2),0,-25+Math.random()*43);
+   model.rotation.y=(Math.random()-.5)*.7;
+   model.scale.setScalar(1.0+(Math.random()-.5)*.08);
+   model.traverse(obj=>{
+    if(obj.isMesh){
+     obj.castShadow=true;obj.receiveShadow=true;
+     if(Array.isArray(obj.material))obj.material=obj.material.map(m=>m.clone());
+     else if(obj.material)obj.material=obj.material.clone();
+     const materials=Array.isArray(obj.material)?obj.material:[obj.material];
+     for(const m of materials){
+      if(/tunic|apron|cloth|fabric|shirt|coat|robe|garment/i.test(m.name||'' )&&m.color){
+       m.color.offsetHSL((Math.random()-.5)*.035,0,(Math.random()-.5)*.08);
+      }
+     }
+    }
+   });
+   scene.add(model);people.push(model);
+   if(idleClip){const mixer=new THREE.AnimationMixer(model);mixer.clipAction(idleClip).play();npcMixers.push(mixer);}
+  }
+  npcRiggedLoaded=true;
+  console.info('AMIR EMPIRE: 16 rigged animated medieval NPCs loaded.');
+ }catch(error){
+  console.error('Rigged NPC asset unavailable; using fallback townspeople.',error);
+  for(let i=0;i<16;i++){let side=i%2?1:-1;people.push(npcFallback(side*(3.5+Math.random()*2),-25+Math.random()*43));}
+ }
+}
+loadRiggedNPCs();
+window.__amirDebugState=()=>{const b=new THREE.Box3().setFromObject(player);const size=b.getSize(new THREE.Vector3());return {started:document.documentElement.dataset.gameStarted==='1',player:{x:player.position.x,y:player.position.y,z:player.position.z},bounds:{minY:b.min.y,height:size.y},importedCharacter:!!importedKing,npcCount:people.length,npcRiggedLoaded,npcAnimationCount:npcMixers.length,npcMeshCounts:people.map(p=>{let n=0;p.traverse(o=>{if(o.isMesh)n++;});return n;}),walkAnimation:!!walkAction};};
 let keys={};
 const movementKeys=new Set(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright']);
 addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(movementKeys.has(k)){keys[k]=true;e.preventDefault();}});
