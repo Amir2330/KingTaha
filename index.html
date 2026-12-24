@@ -256,22 +256,53 @@ loadAmirCharacter();
 // NPCs
 function npc(x,z){let g=new THREE.Group();g.position.set(x,0,z);scene.add(g);let tun=part(g,new THREE.CylinderGeometry(.34,.45,1.35,8),mat([0x52624b,0x4c5265,0x8b6842][Math.floor(Math.random()*3)]),0,.85,0);part(g,new THREE.SphereGeometry(.25,10,8),skin,0,1.72,0);for(let s of [-1,1])part(g,new THREE.CylinderGeometry(.1,.12,.7,7),wood,s*.22,.25,0);return g}
 const people=[];for(let i=0;i<16;i++){let side=i%2?1:-1;people.push(npc(side*(3.5+Math.random()*2),-25+Math.random()*43))}
-let keys={};addEventListener('keydown',e=>keys[e.key.toLowerCase()]=true);addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+let keys={};
+const movementKeys=new Set(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright']);
+addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(movementKeys.has(k)){keys[k]=true;e.preventDefault();}});
+addEventListener('keyup',e=>{const k=e.key.toLowerCase();keys[k]=false;});
+addEventListener('blur',()=>{keys={};joy.x=joy.y=0;active=false;nub.style.transform='';});
 let joy={x:0,y:0},joyEl=document.querySelector('#joy'),nub=document.querySelector('#nub'),active=false;
 function setJoy(e){let r=joyEl.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),len=Math.hypot(dx,dy),max=39;if(len>max){dx*=max/len;dy*=max/len}joy.x=dx/max;joy.y=dy/max;nub.style.transform=`translate(${dx}px,${dy}px)`}
 joyEl.addEventListener('pointerdown',e=>{active=true;joyEl.setPointerCapture(e.pointerId);setJoy(e)});joyEl.addEventListener('pointermove',e=>{if(active)setJoy(e)});function endJoy(){active=false;joy.x=joy.y=0;nub.style.transform=''}joyEl.addEventListener('pointerup',endJoy);joyEl.addEventListener('pointercancel',endJoy);
-let yaw=0,look=document.querySelector('#look'),lastX=0,looking=false;look.addEventListener('pointerdown',e=>{looking=true;lastX=e.clientX;look.setPointerCapture(e.pointerId)});look.addEventListener('pointermove',e=>{if(looking){yaw-=(e.clientX-lastX)*.006;lastX=e.clientX}});look.addEventListener('pointerup',()=>looking=false);look.addEventListener('pointercancel',()=>looking=false);
+let yaw=0,look=document.querySelector('#look'),lastX=0,looking=false;
+look.addEventListener('pointerdown',e=>{looking=true;lastX=e.clientX;look.setPointerCapture(e.pointerId)});
+look.addEventListener('pointermove',e=>{if(looking){yaw-=(e.clientX-lastX)*.006;lastX=e.clientX}});
+look.addEventListener('pointerup',()=>looking=false);look.addEventListener('pointercancel',()=>looking=false);
+let mouseLooking=false,mouseLastX=0;
+document.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'||e.button!==0||document.documentElement.dataset.gameStarted!=='1')return;if(e.target.closest('#joy,#mainMenu,#menuPanel,button'))return;mouseLooking=true;mouseLastX=e.clientX;});
+document.addEventListener('pointermove',e=>{if(mouseLooking&&e.pointerType==='mouse'){yaw-=(e.clientX-mouseLastX)*.006;mouseLastX=e.clientX;}});
+document.addEventListener('pointerup',e=>{if(e.pointerType==='mouse')mouseLooking=false;});
+document.addEventListener('pointercancel',()=>{mouseLooking=false;});
 let target=new THREE.Vector3();camera.position.set(0,5,19);
 const clock=new THREE.Clock();
+const blockers=[];
+for(const side of [-1,1])for(const z of [-19,-8,3,14])blockers.push({x:side*6.2,z,hx:1.95,hz:1.55});
+function blocked(x,z){const r=.42;for(const b of blockers){if(Math.abs(x-b.x)<b.hx+r&&Math.abs(z-b.z)<b.hz+r)return true;}return false;}
+let walking=false;
 function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.04);
-let f=(keys.w||keys.arrowup?1:0)-(keys.s||keys.arrowdown?1:0)-joy.y;
-let side=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+joy.x;
-let v=new THREE.Vector3(side,0,-f);if(v.length()>1)v.normalize();v.applyAxisAngle(new THREE.Vector3(0,1,0),yaw);
-player.position.addScaledVector(v,dt*4);player.position.x=THREE.MathUtils.clamp(player.position.x,-8,8);player.position.z=THREE.MathUtils.clamp(player.position.z,-33,27);
-if(v.lengthSq()>.01)player.rotation.y=Math.atan2(v.x,v.z);
-if(characterMixer){if(walkAction){if(v.lengthSq()>.01&&!walkAction.isRunning())walkAction.reset().play();else if(v.lengthSq()<=.01&&walkAction.isRunning())walkAction.fadeOut(.12);}characterMixer.update(dt);}
-if(importedKing){const walkBob=v.lengthSq()>.01?Math.sin(performance.now()*.012)*.025:0;importedKing.position.y=walkBob;}
-target.copy(player.position);target.y+=2.1;let offset=new THREE.Vector3(Math.sin(yaw)*7,4.2,Math.cos(yaw)*7);camera.position.lerp(target.clone().add(offset),1-Math.pow(.001,dt));camera.lookAt(target);
+const forward=(keys.w||keys.arrowup?1:0)-(keys.s||keys.arrowdown?1:0)-joy.y;
+const strafe=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+joy.x;
+const input=new THREE.Vector3(strafe,0,-forward);
+if(input.lengthSq()>1)input.normalize();
+input.applyAxisAngle(new THREE.Vector3(0,1,0),yaw);
+const moving=input.lengthSq()>.0025;
+const speed=4.2;
+const dx=input.x*speed*dt,dz=input.z*speed*dt;
+const nextX=THREE.MathUtils.clamp(player.position.x+dx,-8,8);
+const nextZ=THREE.MathUtils.clamp(player.position.z+dz,-33,27);
+if(!blocked(nextX,player.position.z))player.position.x=nextX;
+if(!blocked(player.position.x,nextZ))player.position.z=nextZ;
+if(moving)player.rotation.y=Math.atan2(input.x,input.z);
+if(characterMixer&&walkAction){
+ if(moving&&!walking){walkAction.reset();walkAction.fadeIn(.18).play();}
+ else if(!moving&&walking){walkAction.fadeOut(.18);}
+ walking=moving;
+ characterMixer.update(dt);
+}
+if(importedKing){const bob=moving?Math.sin(performance.now()*.012)*.018:0;importedKing.position.y=bob;}
+target.copy(player.position);target.y+=2.1;
+const offset=new THREE.Vector3(Math.sin(yaw)*7,4.2,Math.cos(yaw)*7);
+camera.position.lerp(target.clone().add(offset),1-Math.pow(.001,dt));camera.lookAt(target);
 renderer.render(scene,camera)}
 animate();addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
 </script></body></html>
