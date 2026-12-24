@@ -67,8 +67,10 @@
  const readSlots=()=>{const v=readStore();if(v&&v.slots)return v;if(v&&Number.isFinite(v.x)&&Number.isFinite(v.z))return {slots:{1:v},activeSlot:1};return {slots:{},activeSlot:1};};
  const latestSlot=()=>{const entries=Object.entries(readSlots().slots||{}).filter(([,v])=>v&&Number.isFinite(v.x)&&Number.isFinite(v.z));entries.sort((a,b)=>(b[1].updated||0)-(a[1].updated||0));return entries.length?Number(entries[0][0]):null;};
  const saved=()=>{const n=latestSlot();return n?{...readSlots().slots[n],slot:n}:null};
- const firstEmptySlot=()=>{const s=readSlots().slots||{};for(let i=1;i<=3;i++)if(!s[i])return i;return 1;};
- const start=(mode,slot)=>{const n=slot||(mode==='continue'?latestSlot():firstEmptySlot());const st=readSlots();const data=n&&st.slots[n]?{...st.slots[n],slot:n}:null;const sc=screen();if(sc){sc.style.setProperty('display','none','important');sc.style.visibility='hidden';sc.style.pointerEvents='none';}
+ const firstEmptySlot=()=>{const s=readSlots().slots||{};for(let i=1;i<=3;i++)if(!s[i])return i;return null;};
+ const start=(mode,slot)=>{const n=slot||(mode==='continue'?latestSlot():firstEmptySlot());
+  if(mode==='new'&&!n){panel.hidden=false;document.getElementById('mainMenu').style.display='none';document.getElementById('panelTitle').textContent='جایگاه ذخیره پر است';body.innerHTML='<p>هر سه جایگاه پر هستند. برای شروع بازی جدید، یک جایگاه را انتخاب کنید تا ذخیره قبلی آن جایگزین شود.</p>'+[1,2,3].map(i=>'<button class="menuBtn" data-overwrite-slot="'+i+'">جایگاه '+i+' — جایگزینی ذخیره</button>').join('');body.querySelectorAll('[data-overwrite-slot]').forEach(b=>b.onclick=()=>{const i=Number(b.dataset.overwriteSlot);if(confirm('ذخیره جایگاه '+i+' جایگزین شود؟'))start('new',i);});return;}
+  const st=readSlots();const data=n&&st.slots[n]?{...st.slots[n],slot:n}:null;const sc=screen();if(sc){sc.style.setProperty('display','none','important');sc.style.visibility='hidden';sc.style.pointerEvents='none';}
   document.documentElement.dataset.gameStarted='1';const hud=document.getElementById('hud');if(hud)hud.style.visibility='visible';const canvas=document.getElementById('gameCanvas');if(canvas)canvas.style.visibility='visible';
   window.dispatchEvent(new CustomEvent('amir-start-game',{detail:{mode:mode||'new',save:data,slot:n||1}}));
  };
@@ -239,13 +241,10 @@ async function loadAmirCharacter(){
   const loader=new GLTFLoader();
   loader.parse(glbBuffer,'',gltf=>{
    importedKing=gltf.scene;
-   if(gltf.animations && gltf.animations.length){
-    characterMixer=new THREE.AnimationMixer(importedKing);
-    walkAction=characterMixer.clipAction(gltf.animations[0]);
-    walkAction.setLoop(THREE.LoopRepeat);
-   }
+   const walkClip=(gltf.animations||[]).find(clip=>/walk|run|move/i.test(clip.name));
+   if(walkClip){characterMixer=new THREE.AnimationMixer(importedKing);walkAction=characterMixer.clipAction(walkClip);walkAction.setLoop(THREE.LoopRepeat);}
    importedKing.scale.setScalar(1.0);
-   importedKing.position.copy(king.position);
+   importedKing.position.copy(player.position);
    importedKing.traverse(obj=>{
     if(obj.isMesh){obj.castShadow=true;obj.receiveShadow=true;}
    });
