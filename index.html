@@ -92,10 +92,11 @@
    }else if(action==='settings'){
     const current=localStorage.getItem('amirGraphics')||'medium';
     title.textContent='تنظیمات';
-    body.innerHTML='<div class="panelRow"><label for="graphics">کیفیت گرافیک</label><select id="graphics"><option value="low">پایین</option><option value="medium">متوسط</option><option value="high">بالا</option></select></div><div class="panelRow"><label for="volume">میزان صدا</label><input id="volume" type="range" min="0" max="100" value="'+(localStorage.getItem('amirVolume')||'70')+'"></div><p><b>کنترل‌ها</b><br>کامپیوتر: حرکت با W A S D و چرخش دوربین با ماوس.<br>موبایل: جوی‌استیک سمت چپ برای حرکت و لمس و کشیدن سمت راست برای چرخش دوربین.</p><p>میزان صدا ذخیره می‌شود، اما سیستم صوتی هنوز به بازی اضافه نشده است.</p>';
+    body.innerHTML='<div class="panelRow"><label for="graphics">کیفیت گرافیک</label><select id="graphics"><option value="low">پایین</option><option value="medium">متوسط</option><option value="high">بالا</option><option value="ultra">فوق‌العاده (Ultra)</option></select></div><div class="panelRow"><label for="volume">میزان صدا</label><input id="volume" type="range" min="0" max="100" value="'+(localStorage.getItem('amirVolume')||'70')+'"></div><div class="panelRow"><label for="sensitivity">حساسیت دوربین</label><input id="sensitivity" type="range" min="25" max="200" step="5" value="'+(localStorage.getItem('amirSensitivity')||'100')+'"></div><p><b>کنترل‌ها</b><br>کامپیوتر: حرکت با W A S D و چرخش دوربین با ماوس.<br>موبایل: جوی‌استیک سمت چپ برای حرکت و لمس و کشیدن سمت راست برای چرخش دوربین.</p><p>میزان صدا ذخیره می‌شود، اما سیستم صوتی هنوز به بازی اضافه نشده است.</p>';
     document.getElementById('graphics').value=current;
     document.getElementById('graphics').onchange=e=>{localStorage.setItem('amirGraphics',e.target.value);window.dispatchEvent(new CustomEvent('amir-graphics-change',{detail:{quality:e.target.value}}));};
     document.getElementById('volume').oninput=e=>localStorage.setItem('amirVolume',e.target.value);
+    document.getElementById('sensitivity').oninput=e=>{localStorage.setItem('amirSensitivity',e.target.value);window.dispatchEvent(new CustomEvent('amir-sensitivity-change',{detail:{value:Number(e.target.value)/100}}));};
    }else if(action==='character'){
     title.textContent='انتخاب شخصیت';
     body.innerHTML='<p><b>امیر — پادشاه</b></p><p>لباس سلطنتی زرشکی، شنل قرمز و تاج طلایی.</p><p>در حال حاضر فقط شخصیت امیر در دسترس است؛ انتخاب شخصیت‌های دیگر هنوز به بازی اضافه نشده.</p>';
@@ -115,7 +116,7 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.m
 const titleScreen=document.querySelector('#titleScreen');
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x9b9a91);scene.fog=new THREE.Fog(0x9b9a91,28,95);
 const camera=new THREE.PerspectiveCamera(60,innerWidth/innerHeight,.1,180);
-const renderer=new THREE.WebGLRenderer({antialias:true});renderer.domElement.id="gameCanvas";if(document.documentElement.dataset.gameStarted==='1')renderer.domElement.style.visibility='visible';renderer.setSize(innerWidth,innerHeight);const initialQuality=localStorage.getItem('amirGraphics')||'medium';renderer.setPixelRatio(initialQuality==='low'?1:initialQuality==='high'?Math.min(devicePixelRatio,2):Math.min(devicePixelRatio,1.5));renderer.shadowMap.enabled=initialQuality!=='low';renderer.shadowMap.type=THREE.PCFSoftShadowMap;window.addEventListener('amir-graphics-change',e=>{const q=e.detail?.quality||'medium';renderer.setPixelRatio(q==='low'?1:q==='high'?Math.min(devicePixelRatio,2):Math.min(devicePixelRatio,1.5));renderer.shadowMap.enabled=q!=='low';renderer.setSize(innerWidth,innerHeight);});document.body.appendChild(renderer.domElement);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.domElement.id="gameCanvas";if(document.documentElement.dataset.gameStarted==='1')renderer.domElement.style.visibility='visible';renderer.setSize(innerWidth,innerHeight);const initialQuality=localStorage.getItem('amirGraphics')||'medium';const qualityConfig={low:{pixel:1,shadow:false,map:512},medium:{pixel:1.35,shadow:true,map:1024},high:{pixel:2,shadow:true,map:2048},ultra:{pixel:2.5,shadow:true,map:4096}};function applyGraphicsQuality(q){const cfg=qualityConfig[q]||qualityConfig.medium;renderer.setPixelRatio(Math.min(devicePixelRatio,cfg.pixel));renderer.shadowMap.enabled=cfg.shadow;sun.shadow.mapSize.set(cfg.map,cfg.map);sun.shadow.needsUpdate=true;renderer.setSize(innerWidth,innerHeight);}renderer.shadowMap.type=THREE.PCFSoftShadowMap;applyGraphicsQuality(initialQuality);window.addEventListener('amir-graphics-change',e=>applyGraphicsQuality(e.detail?.quality||'medium'));document.body.appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xe5e0d1,0x51402c,2));
 const sun=new THREE.DirectionalLight(0xffe4b0,2.4);sun.position.set(-18,30,12);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);scene.add(sun);
 const mat=(c,r=.85,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
@@ -372,13 +373,14 @@ sprintButton.addEventListener('pointerdown',e=>{sprintHeld=true;sprintButton.set
 function stopSprint(){sprintHeld=false;}sprintButton.addEventListener('pointerup',stopSprint);sprintButton.addEventListener('pointercancel',stopSprint);
 function setJoy(e){let r=joyEl.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),len=Math.hypot(dx,dy),max=39;if(len>max){dx*=max/len;dy*=max/len}joy.x=dx/max;joy.y=dy/max;nub.style.transform=`translate(${dx}px,${dy}px)`}
 joyEl.addEventListener('pointerdown',e=>{active=true;joyEl.setPointerCapture(e.pointerId);setJoy(e)});joyEl.addEventListener('pointermove',e=>{if(active)setJoy(e)});function endJoy(){active=false;joy.x=joy.y=0;nub.style.transform=''}joyEl.addEventListener('pointerup',endJoy);joyEl.addEventListener('pointercancel',endJoy);
-let yaw=0,look=document.querySelector('#look'),lastX=0,looking=false;
+let yaw=0,cameraSensitivity=Math.max(.25,Math.min(2,Number(localStorage.getItem('amirSensitivity')||100)/100)),look=document.querySelector('#look'),lastX=0,looking=false;
+window.addEventListener('amir-sensitivity-change',e=>{cameraSensitivity=Math.max(.25,Math.min(2,Number(e.detail?.value)||1));});
 look.addEventListener('pointerdown',e=>{looking=true;lastX=e.clientX;look.setPointerCapture(e.pointerId)});
-look.addEventListener('pointermove',e=>{if(looking){yaw-=(e.clientX-lastX)*.006;lastX=e.clientX}});
+look.addEventListener('pointermove',e=>{if(looking){yaw-=(e.clientX-lastX)*.006*cameraSensitivity;lastX=e.clientX}});
 look.addEventListener('pointerup',()=>looking=false);look.addEventListener('pointercancel',()=>looking=false);
 let mouseLooking=false,mouseLastX=0;
 document.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'||e.button!==0||document.documentElement.dataset.gameStarted!=='1')return;if(e.target.closest('#joy,#mainMenu,#menuPanel,button'))return;mouseLooking=true;mouseLastX=e.clientX;});
-document.addEventListener('pointermove',e=>{if(mouseLooking&&e.pointerType==='mouse'){yaw-=(e.clientX-mouseLastX)*.006;mouseLastX=e.clientX;}});
+document.addEventListener('pointermove',e=>{if(mouseLooking&&e.pointerType==='mouse'){yaw-=(e.clientX-mouseLastX)*.006*cameraSensitivity;mouseLastX=e.clientX;}});
 document.addEventListener('pointerup',e=>{if(e.pointerType==='mouse')mouseLooking=false;});
 document.addEventListener('pointercancel',()=>{mouseLooking=false;});
 let target=new THREE.Vector3();camera.position.set(0,5,19);
