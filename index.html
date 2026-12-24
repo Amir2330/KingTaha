@@ -242,7 +242,8 @@ async function loadAmirCharacter(){
   loader.parse(glbBuffer,'',gltf=>{
    importedKing=gltf.scene;
    importedKing.scale.setScalar(1.0);
-   importedKing.position.copy(player.position);
+   const spawnPosition=player.position.clone();
+   importedKing.position.set(0,0,0);
    // Detect and correct Z-up assets before exposing the model in gameplay.
    importedKing.updateMatrixWorld(true);
    let bounds=new THREE.Box3().setFromObject(importedKing);
@@ -265,6 +266,8 @@ async function loadAmirCharacter(){
     importedKing.scale.multiplyScalar(targetHeight/normalizedSize.y);
     importedKing.position.y=0;
    }
+   importedKing.position.x+=spawnPosition.x;
+   importedKing.position.z+=spawnPosition.z;
    importedKing.traverse(obj=>{
     if(obj.isMesh){obj.castShadow=true;obj.receiveShadow=true;}
    });
