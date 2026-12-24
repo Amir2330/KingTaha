@@ -10,6 +10,7 @@
 #joy{position:absolute;left:22px;bottom:28px;width:112px;height:112px;border:2px solid #ffffff66;border-radius:50%;background:#ffffff18;pointer-events:auto;touch-action:none}
 #nub{position:absolute;left:34px;top:34px;width:40px;height:40px;border-radius:50%;background:#d9bd7a99;border:1px solid #f4dda3}
 #look{position:absolute;right:0;bottom:0;width:48%;height:55%;pointer-events:auto;touch-action:none}
+#sprint{position:absolute;left:148px;bottom:48px;width:66px;height:66px;border-radius:50%;border:2px solid #e4c477;background:#4e101bcc;color:#ffe8ae;font:bold 12px Tahoma;pointer-events:auto;touch-action:none}
 
 #titleScreen{position:fixed;inset:0;z-index:99999;background:#08070b;display:flex;align-items:center;justify-content:center;visibility:visible;opacity:1}
 #titleArt{position:relative;width:min(100vw,177.78vh);aspect-ratio:16/9;max-height:100vh}
@@ -31,7 +32,7 @@
 #panelBody select,#panelBody input{max-width:100%;accent-color:#c6a45a}
 .panelRow{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:10px 0}
 .panelRow select{background:#21170f;color:#fff;border:1px solid #987640;padding:7px;border-radius:5px}
-@media(max-width:650px){#mainMenu,#menuPanel{right:50%;top:auto;bottom:3%;transform:translateX(50%);padding:13px;width:min(330px,90vw)}.menuLogo{font-size:20px;margin-bottom:8px}.menuBtn{padding:9px 12px;margin:5px 0;font-size:14px}#titleArt>img{object-position:center}}
+@media(max-width:650px){#sprint{left:148px;bottom:48px}#mainMenu,#menuPanel{right:50%;top:auto;bottom:3%;transform:translateX(50%);padding:13px;width:min(330px,90vw)}.menuLogo{font-size:20px;margin-bottom:8px}.menuBtn{padding:9px 12px;margin:5px 0;font-size:14px}#titleArt>img{object-position:center}}
 </style>
 </head>
 <body>
@@ -55,7 +56,7 @@
  </div>
 </div>
 
-<div id="hud"><div class="brand">AMIR EMPIRE</div><div id="hint">حرکت: WASD یا جوی‌استیک · چرخش دوربین: لمس سمت راست</div><div id="joy"><div id="nub"></div></div><div id="look"></div></div>
+<div id="hud"><div class="brand">AMIR EMPIRE</div><div id="hint">حرکت: WASD یا جوی‌استیک · چرخش دوربین: لمس سمت راست</div><div id="joy"><div id="nub"></div></div><button id="sprint" type="button">دویدن</button><div id="look"></div></div>
 <script>
 (function(){
  const KEY='amirEmpireSave_v1';
@@ -266,6 +267,9 @@ addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(movementKeys.has(k
 addEventListener('keyup',e=>{const k=e.key.toLowerCase();keys[k]=false;});
 addEventListener('blur',()=>{keys={};joy.x=joy.y=0;active=false;nub.style.transform='';});
 let joy={x:0,y:0},joyEl=document.querySelector('#joy'),nub=document.querySelector('#nub'),active=false;
+let sprintHeld=false;const sprintButton=document.querySelector('#sprint');
+sprintButton.addEventListener('pointerdown',e=>{sprintHeld=true;sprintButton.setPointerCapture(e.pointerId);});
+function stopSprint(){sprintHeld=false;}sprintButton.addEventListener('pointerup',stopSprint);sprintButton.addEventListener('pointercancel',stopSprint);
 function setJoy(e){let r=joyEl.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),len=Math.hypot(dx,dy),max=39;if(len>max){dx*=max/len;dy*=max/len}joy.x=dx/max;joy.y=dy/max;nub.style.transform=`translate(${dx}px,${dy}px)`}
 joyEl.addEventListener('pointerdown',e=>{active=true;joyEl.setPointerCapture(e.pointerId);setJoy(e)});joyEl.addEventListener('pointermove',e=>{if(active)setJoy(e)});function endJoy(){active=false;joy.x=joy.y=0;nub.style.transform=''}joyEl.addEventListener('pointerup',endJoy);joyEl.addEventListener('pointercancel',endJoy);
 let yaw=0,look=document.querySelector('#look'),lastX=0,looking=false;
