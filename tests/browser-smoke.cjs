@@ -24,7 +24,7 @@ const path = require('node:path');
   await page.waitForTimeout(900);
   await page.keyboard.up('w');
   state=await page.evaluate(()=>window.__amirDebugState());
-  if(!(state.player.z<z0-0.5)) throw new Error('Keyboard movement did not move player: '+z0+' -> '+state.player.z);
+  if(!(state.player.z<z0-0.5)) throw new Error('Keyboard W movement did not move player toward negative Z: '+z0+' -> '+state.player.z);
   await page.screenshot({path:'artifacts/amir-gameplay.png',fullPage:true});
   if(errors.length) throw new Error('Browser errors:\\n'+errors.join('\\n'));
   console.log('PASS '+JSON.stringify({menu:true,canvas:true,modelHeight:state.bounds.height,feetMinY:state.bounds.minY,npcs:state.npcCount,npcMeshes:state.npcMeshCounts,keyboardMovement:{from:z0,to:state.player.z},walkAnimation:state.walkAnimation}));
